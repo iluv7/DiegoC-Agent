@@ -33,6 +33,7 @@ type Agent struct {
 	TokenLimit         int
 	Tools              []tools.Tool
 	toolByName         map[string]tools.Tool
+	deferredTools      map[string]tools.Tool
 	APITotalTokens     int
 	skipNextTokenCheck bool
 	Logger             *logger.AgentLogger
@@ -173,6 +174,7 @@ func (a *Agent) runLoop(
 		}
 		a.Messages = append(a.Messages, schema.Message{
 			Role:      "assistant",
+			Native:    resp.Native,
 			Content:   resp.Content,
 			Thinking:  resp.Thinking,
 			ToolCalls: resp.ToolCalls,

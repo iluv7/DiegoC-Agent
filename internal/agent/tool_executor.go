@@ -42,7 +42,26 @@ func (e *toolExecutor) executeCalls(ctx context.Context, calls []schema.ToolCall
 		if args == nil {
 			args = make(map[string]interface{})
 		}
-		tool := e.agent.toolByName[call.Function.Name]
+		// Resolve the proxy before permission checks, so approval rules, plan mode,
+		// middleware and rewind tracking see the real tool and arguments.
+		var tool tools.Tool
+		if call.Function.Name == "tool_invoke" && e.agent.deferredTools != nil {
+			name, ok := args["name"].(string)
+			actual, argsOK := args["arguments"].(map[string]interface{})
+			if !ok || !argsOK || e.agent.deferredTools[name] == nil {
+				e.appendError(call, "Invalid or unknown deferred tool")
+				continue
+			}
+			call.Function.Name = name
+			args = actual
+			tool = e.agent.deferredTools[name]
+		} else if call.Function.Name != "tool_search" && e.agent.deferredTools[call.Function.Name] != nil {
+			e.appendError(call, "Use tool_invoke to call deferred tools")
+			continue
+		}
+		if tool == nil {
+			tool = e.agent.toolByName[call.Function.Name]
+		}
 		if tool == nil {
 			e.appendError(call, "Unknown tool: "+call.Function.Name)
 			continue

@@ -21,11 +21,12 @@ type RetryConfig struct {
 
 // LLMConfig holds LLM API settings.
 type LLMConfig struct {
-	APIKey   string      `yaml:"api_key"`
-	APIBase  string      `yaml:"api_base"`
-	Model    string      `yaml:"model"`
-	Provider string      `yaml:"provider"`
-	Retry    RetryConfig `yaml:"retry"`
+	NativeToolSearch bool        `yaml:"native_tool_search"`
+	APIKey           string      `yaml:"api_key"`
+	APIBase          string      `yaml:"api_base"`
+	Model            string      `yaml:"model"`
+	Provider         string      `yaml:"provider"`
+	Retry            RetryConfig `yaml:"retry"`
 }
 
 // AgentConfig holds agent settings.
@@ -121,11 +122,12 @@ type Config struct {
 
 // rawConfig is used to parse YAML with flat and nested keys.
 type rawConfig struct {
-	APIKey   string `yaml:"api_key"`
-	APIBase  string `yaml:"api_base"`
-	Model    string `yaml:"model"`
-	Provider string `yaml:"provider"`
-	Retry    struct {
+	NativeToolSearch bool   `yaml:"native_tool_search"`
+	APIKey           string `yaml:"api_key"`
+	APIBase          string `yaml:"api_base"`
+	Model            string `yaml:"model"`
+	Provider         string `yaml:"provider"`
+	Retry            struct {
 		Enabled         bool    `yaml:"enabled"`
 		MaxRetries      int     `yaml:"max_retries"`
 		InitialDelay    float64 `yaml:"initial_delay"`
@@ -392,10 +394,11 @@ func FromYAML(path string) (*Config, error) {
 	cfg := &Config{
 		Goal: raw.Goal,
 		LLM: LLMConfig{
-			APIKey:   raw.APIKey,
-			APIBase:  raw.APIBase,
-			Model:    raw.Model,
-			Provider: raw.Provider,
+			NativeToolSearch: raw.NativeToolSearch,
+			APIKey:           raw.APIKey,
+			APIBase:          raw.APIBase,
+			Model:            raw.Model,
+			Provider:         raw.Provider,
 			Retry: RetryConfig{
 				Enabled:         raw.Retry.Enabled,
 				MaxRetries:      raw.Retry.MaxRetries,

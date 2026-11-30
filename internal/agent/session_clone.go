@@ -30,6 +30,23 @@ func (a *Agent) cloneConversation() *Agent {
 func (a *Agent) cloneSession(kind sessionCloneKind, forks *ForkManager, task string) *Agent {
 	child := NewWithPermission(a.LLM, a.SystemPrompt, a.MaxSteps, a.TokenLimit,
 		append([]tools.Tool(nil), a.Tools...), copyPermission(a.PermissionCtx))
+	if a.deferredTools != nil {
+		child.deferredTools = make(map[string]tools.Tool, len(a.deferredTools))
+		for name, tool := range a.deferredTools {
+			if name == "Agent" {
+				tool = &ForkTool{owner: child}
+			}
+			child.deferredTools[name] = tool
+			child.toolByName[name] = tool
+		}
+		for i, tool := range child.Tools {
+			if tool.Name() == "tool_search" {
+				bound := &toolSearch{owner: child}
+				child.Tools[i] = bound
+				child.toolByName[bound.Name()] = bound
+			}
+		}
+	}
 	child.compressedSummary = a.compressedSummary
 	child.contextLimit = a.contextLimit
 	child.compactLanguage = a.compactLanguage

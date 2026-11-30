@@ -12,10 +12,11 @@ import (
 
 // AnthropicClient implements Client for Anthropic-compatible API.
 type AnthropicClient struct {
-	apiKey    string
-	apiBase   string
-	model     string
-	transport *httpTransport
+	NativeToolSearch bool
+	apiKey           string
+	apiBase          string
+	model            string
+	transport        *httpTransport
 }
 
 // NewAnthropicClient creates an Anthropic-compatible client.
@@ -44,7 +45,17 @@ func (c *AnthropicClient) Generate(ctx context.Context, messages []schema.Messag
 		body["system"] = system
 	}
 	if len(toolList) > 0 {
-		body["tools"] = c.convertTools(toolList)
+		if c.NativeToolSearch {
+			definitions := []map[string]interface{}{{"type": "tool_search_tool_bm25_20251119", "name": "tool_search_tool_bm25"}}
+			for _, t := range toolList {
+				definition := tools.ToAnthropicSchema(t)
+				definition["defer_loading"] = true
+				definitions = append(definitions, definition)
+			}
+			body["tools"] = definitions
+		} else {
+			body["tools"] = c.convertTools(toolList)
+		}
 	}
 	return c.transport.generate(ctx, c.url(), http.Header{"x-api-key": {c.apiKey}, "anthropic-version": {"2023-06-01"}}, body, c.parseResponse)
 }
@@ -56,6 +67,13 @@ func (c *AnthropicClient) convertMessages(messages []schema.Message) (system str
 				system = s
 			}
 			continue
+		}
+		if msg.Role == "assistant" && c.NativeToolSearch && len(msg.Native) > 0 {
+			var blocks interface{}
+			if json.Unmarshal(msg.Native, &blocks) == nil {
+				apiMessages = append(apiMessages, map[string]interface{}{"role": "assistant", "content": blocks})
+				continue
+			}
 		}
 		if msg.Role == "user" || msg.Role == "assistant" {
 			if msg.Role == "assistant" && (msg.Thinking != "" || len(msg.ToolCalls) > 0) {
@@ -161,7 +179,18 @@ func (c *AnthropicClient) parseResponse(data []byte) (*schema.LLMResponse, error
 			TotalTokens:      ar.Usage.InputTokens + ar.Usage.OutputTokens,
 		}
 	}
+	var native json.RawMessage
+	if c.NativeToolSearch {
+		var raw struct {
+			Content json.RawMessage `json:"content"`
+		}
+		if err := json.Unmarshal(data, &raw); err != nil {
+			return nil, err
+		}
+		native = raw.Content
+	}
 	return &schema.LLMResponse{
+		Native:       native,
 		Content:      content,
 		Thinking:     thinking,
 		ToolCalls:    toolCalls,

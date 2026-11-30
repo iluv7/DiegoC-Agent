@@ -13,6 +13,8 @@ api_key: "YOUR_API_KEY_HERE"
 api_base: "https://api.minimaxi.com"   # China
 model: "MiniMax-M2.5"
 provider: "anthropic"  # anthropic or openai
+# Native search requires a compatible provider/model (OpenAI uses Responses API).
+native_tool_search: false
 
 # ===== Retry Configuration =====
 retry:

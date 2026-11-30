@@ -60,6 +60,15 @@ func buildApplication(cfg *config.Config, workspaceOverride string) (*applicatio
 		return nil, fmt.Errorf("LLM client error: %w", err)
 	}
 
+	if cfg.LLM.NativeToolSearch {
+		switch c := client.(type) {
+		case *llm.AnthropicClient:
+			c.NativeToolSearch = true
+		case *llm.OpenAIClient:
+			c.NativeToolSearch = true
+		}
+	}
+
 	// Default fallback aligned with Mini-Agent: when no system_prompt file is found
 	systemPrompt := "You are DiegoC Agent, an intelligent assistant powered by MiniMax that can help users complete various tasks."
 	if p := config.FindConfigFile(cfg.Agent.SystemPromptPath); p != "" {
@@ -148,6 +157,9 @@ func buildApplication(cfg *config.Config, workspaceOverride string) (*applicatio
 	}
 
 	ag := agent.New(client, systemPrompt, cfg.Agent.MaxSteps, cfg.Agent.TokenLimit, toolList)
+	if !cfg.LLM.NativeToolSearch {
+		ag.EnableToolSearch()
+	}
 	ag.SetMiddlewareFactories(
 		func() any { return &agent.MemoryInjectionMiddleware{Disabled: !cfg.Memory.InjectionEnabled} },
 		func() any { return &agent.ContextCompactionMiddleware{} },

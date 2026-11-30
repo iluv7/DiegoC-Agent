@@ -13,10 +13,11 @@ import (
 
 // OpenAIClient implements Client for OpenAI-compatible API.
 type OpenAIClient struct {
-	apiKey    string
-	apiBase   string
-	model     string
-	transport *httpTransport
+	NativeToolSearch bool
+	apiKey           string
+	apiBase          string
+	model            string
+	transport        *httpTransport
 }
 
 // NewOpenAIClient creates an OpenAI-compatible client.
@@ -35,6 +36,9 @@ func (c *OpenAIClient) url() string {
 
 // Generate calls the API with retry.
 func (c *OpenAIClient) Generate(ctx context.Context, messages []schema.Message, toolList []tools.Tool) (*schema.LLMResponse, error) {
+	if c.NativeToolSearch {
+		return c.generateResponses(ctx, messages, toolList)
+	}
 	apiMessages := c.convertMessages(messages)
 	body := map[string]interface{}{
 		"model":    c.model,

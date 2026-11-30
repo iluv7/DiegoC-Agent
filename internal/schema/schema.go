@@ -1,5 +1,7 @@
 package schema
 
+import "encoding/json"
+
 // LLMProvider is the API provider type.
 type LLMProvider string
 
@@ -23,26 +25,28 @@ type ToolCall struct {
 
 // Message is a chat message (system, user, assistant, tool).
 type Message struct {
-	Role       string      `json:"role"`
-	Content    interface{} `json:"content,omitempty"` // string or []ContentBlock
-	Thinking   string      `json:"thinking,omitempty"`
-	ToolCalls  []ToolCall  `json:"tool_calls,omitempty"`
-	ToolCallID string      `json:"tool_call_id,omitempty"`
-	Name       string      `json:"name,omitempty"`
+	Native     json.RawMessage `json:"native,omitempty"`
+	Role       string          `json:"role"`
+	Content    interface{}     `json:"content,omitempty"` // string or []ContentBlock
+	Thinking   string          `json:"thinking,omitempty"`
+	ToolCalls  []ToolCall      `json:"tool_calls,omitempty"`
+	ToolCallID string          `json:"tool_call_id,omitempty"`
+	Name       string          `json:"name,omitempty"`
 }
 
 // TokenUsage from API response.
 type TokenUsage struct {
 	PromptTokens     int `json:"prompt_tokens"`
 	CompletionTokens int `json:"completion_tokens"`
-	TotalTokens     int `json:"total_tokens"`
+	TotalTokens      int `json:"total_tokens"`
 }
 
 // LLMResponse is the parsed API response.
 type LLMResponse struct {
-	Content      string      `json:"content"`
-	Thinking     string      `json:"thinking,omitempty"`
-	ToolCalls    []ToolCall  `json:"tool_calls,omitempty"`
-	FinishReason string      `json:"finish_reason"`
-	Usage        *TokenUsage `json:"usage,omitempty"`
+	Native       json.RawMessage `json:"native,omitempty"`
+	Content      string          `json:"content"`
+	Thinking     string          `json:"thinking,omitempty"`
+	ToolCalls    []ToolCall      `json:"tool_calls,omitempty"`
+	FinishReason string          `json:"finish_reason"`
+	Usage        *TokenUsage     `json:"usage,omitempty"`
 }

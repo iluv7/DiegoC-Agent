@@ -60,13 +60,15 @@ func NewForkManager(ctx context.Context) *ForkManager {
 // Agent schema but reject recursive spawning at execution time.
 func (a *Agent) EnableForks(m *ForkManager) {
 	a.forks = m
-	for _, t := range a.Tools {
-		if t.Name() == "Agent" {
-			return
-		}
+	if a.toolByName["Agent"] != nil {
+		return
 	}
 	t := &ForkTool{owner: a}
-	a.Tools = append(a.Tools, t)
+	if a.deferredTools != nil {
+		a.deferredTools[t.Name()] = t
+	} else {
+		a.Tools = append(a.Tools, t)
+	}
 	a.toolByName[t.Name()] = t
 }
 
